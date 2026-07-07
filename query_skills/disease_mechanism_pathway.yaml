@@ -1,0 +1,54 @@
+id: disease_mechanism_pathway
+description: Explain disease mechanisms by connecting disease-associated genes to pathways and biological processes.
+trigger_intents:
+- disease_mechanism
+- disease_pathway
+- mechanism_pathway
+keywords:
+- disease
+- mechanism
+- pathway
+- biological process
+- 疾病
+- 机制
+- 通路
+- 生物过程
+entity_types:
+- Disease
+target_types:
+- Gene
+- Pathway
+- BiologicalProcess
+schema_patterns:
+- (Disease)-[:disease_gene]->(Gene)<-[:pathway_gene]-(Pathway)
+- (Disease)-[:disease_gene]->(Gene)<-[:biological_process_gene]-(BiologicalProcess)
+- (Disease)-[:disease_phenotype]->(Phenotype)
+- (Disease)-[:disease_gene]->(Gene)<-[:drug_gene]-(Drug)
+path_strategy:
+- Start from query_entity_ids.Disease and use `d.id IN [...]`.
+- Retrieve Disease->Gene as the anchor evidence before interpreting mechanisms.
+- For mechanisms, retrieve both Disease->Gene->Pathway and Disease->Gene->BiologicalProcess.
+- Include Disease->Phenotype when the question asks symptoms, phenotype, presentation, or disease characterization.
+- Include Disease->Gene->Drug when the question asks interventions, targets, repurposing, or drug candidates.
+- Use both all-path context and topic-filtered evidence when the user provides a mechanism topic.
+cypher_constraints:
+- For aggregated pathway/process summaries, return pathway/process id/name plus COUNT(DISTINCT g) AS gene_count.
+- If using UNION, keep column names and types identical across branches.
+- Do not interpret Disease->Gene->Pathway as direct disease causality.
+interpretation_notes:
+- Disease mechanisms are inferred through associated genes and their annotations.
+- High gene_count indicates convergence in KG annotations, not proof of causal pathway dominance.
+cypher_examples:
+- question: 某疾病涉及哪些主要通路？
+  cypher: "MATCH (d:Disease)-[dg:disease_gene]->(g:Gene)<-[pg:pathway_gene]-(p:Pathway)\nWHERE d.id IN ['MONDO_0004975']\nRETURN 'all_pathway_context' AS evidence_type,\n       'Disease->Gene->Pathway' AS path,\n       d.id AS source_id,\n       d.name AS source_name,\n       '' AS intermediate_id,\n       '' AS intermediate_name,\n       p.id AS target_id,\n       p.name AS target_name,\n       'gene_count' AS relation,\n       COUNT(DISTINCT g) * 1.0 AS evidence_score\nORDER BY evidence_score DESC\nLIMIT 100\n"
+- question: 某疾病的关键生物过程有哪些？
+  cypher: "MATCH (d:Disease)-[dg:disease_gene]->(g:Gene)<-[bg:biological_process_gene]-(bp:BiologicalProcess)\nWHERE d.id IN ['MONDO_0004975']\nRETURN 'all_biological_process_context' AS evidence_type,\n       'Disease->Gene->BiologicalProcess' AS path,\n       d.id AS source_id,\n       d.name AS source_name,\n       '' AS intermediate_id,\n       '' AS intermediate_name,\n       bp.id AS target_id,\n       bp.name AS target_name,\n       'gene_count' AS relation,\n       COUNT(DISTINCT g) * 1.0 AS evidence_score\nORDER BY evidence_score DESC\nLIMIT 100\n"
+use_when:
+- Use when the question asks for disease biology, mechanisms, pathways, biological processes, or pathway-level comparison.
+less_relevant_when:
+- The question only asks for a direct gene/property lookup or a direct drug target list.
+pairs_well_with:
+- disease_genes
+- gene_function_ontology
+- disease_phenotype_gene
+- disease_gene_drug

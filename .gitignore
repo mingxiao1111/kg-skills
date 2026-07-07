@@ -1,0 +1,46 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.token
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Runtime outputs
+logs/
+reports/
+*.log
+
+# Local databases and large KG artifacts
+optimuskg_complete_kuzu_db/
+optimuskg_full_kuzu_db/
+optimuskg_*_kuzu_db/
+*.kuzu
+*.db
+*.duckdb
+*.sqlite
+*.sqlite3
+
+# Archives and generated packages
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.rar
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,673 @@
+﻿version: 1
+name: optimuskg_kuzu_llm_schema_full
+description: >
+  Full LLM-facing schema for querying OptimusKG in Kuzu. This file uses the
+  real Kuzu node labels and relationship table names created by
+  build_multisource_dbs.py. Use it as the schema registry for Cypher generation.
+
+databases:
+  complete_kg:
+    path: D:\company-rag\optimuskg_skill_pack\optimuskg_complete_kuzu_db
+    scope: OptimusKG full graph with complete top-level node properties
+    property_mode: complete
+
+query_rules:
+  - Use only node labels and relationship names listed in this file.
+  - Always include LIMIT for exploratory queries.
+  - For fuzzy entity search, use lower(n.name) CONTAINS lower('<term>').
+  - Do not use unbound $parameters in final Cypher. Replace placeholders with resolved KG IDs or safe literal strings.
+  - Do not invent properties. If a property is not a direct Kuzu column, retrieve properties_json and let the application parse JSON.
+  - In complete_kg, nodes expose id, label, name, description, properties_json, plus each listed top-level property as a direct STRING column unless noted otherwise.
+  - In complete_kg, relationships expose relation, evidence_score, edge_label, undirected, properties_json. Other edge properties are inside properties_json.
+  - Relationship original_property_types are source properties stored in properties_json unless also listed in direct_columns_complete. Do not query them as r.<property>.
+  - For kg_execute answer evidence, return the standard evidence columns in the documented order.
+  - Treat graph results as association/evidence retrieval, not causal medical proof.
+
+common_entity_resolution_queries:
+  disease_by_name: |
+    MATCH (d:Disease)
+    WHERE lower(d.name) CONTAINS lower('Alzheimer disease')
+    RETURN d.id, d.name, d.description
+    LIMIT 20
+  gene_by_name_or_symbol: |
+    MATCH (g:Gene)
+    WHERE lower(g.name) CONTAINS lower('APOE')
+       OR lower(g.symbol) CONTAINS lower('APOE')
+    RETURN g.id, g.name, g.symbol
+    LIMIT 20
+  drug_by_name: |
+    MATCH (dr:Drug)
+    WHERE lower(dr.name) CONTAINS lower('aspirin')
+    RETURN dr.id, dr.name, dr.description
+    LIMIT 20
+
+node_types:
+  Gene:
+    source_schema_key: gene
+    optimuskg_input_label: GEN
+    complete_direct_columns:
+      - id
+      - label
+      - name
+      - description
+      - properties_json
+      - sources
+      - symbol
+      - biotype
+      - transcript_ids
+      - canonical_transcript
+      - canonical_exons
+      - genomic_location
+      - alternative_genes
+      - hallmarks_attributes
+      - cancer_hallmarks
+      - synonyms
+      - symbol_synonyms
+      - name_synonyms
+      - function_descriptions
+      - subcellular_locations
+      - target_class
+      - obsolete_symbols
+      - obsolete_names
+      - constraint_scores
+      - target_enabling_package
+      - associated_proteins
+      - xrefs
+      - chemical_probes
+      - homologues
+      - tractability
+      - safety_liabilities
+      - transcription_start_site
+    original_property_types:
+      sources: str
+      symbol: str
+      biotype: str
+      transcript_ids: "str[]"
+      canonical_transcript: str
+      canonical_exons: "str[]"
+      genomic_location: str
+      alternative_genes: "str[]"
+      name: str
+      hallmarks_attributes: "str[]"
+      cancer_hallmarks: "str[]"
+      synonyms: "str[]"
+      symbol_synonyms: "str[]"
+      name_synonyms: "str[]"
+      function_descriptions: "str[]"
+      subcellular_locations: "str[]"
+      target_class: "str[]"
+      obsolete_symbols: "str[]"
+      obsolete_names: "str[]"
+      constraint_scores: "str[]"
+      target_enabling_package: str
+      associated_proteins: "str[]"
+      xrefs: "str[]"
+      chemical_probes: "str[]"
+      homologues: "str[]"
+      tractability: "str[]"
+      safety_liabilities: "str[]"
+      transcription_start_site: int
+
+  Disease:
+    source_schema_key: disease
+    optimuskg_input_label: DIS
+    complete_direct_columns:
+      - id
+      - label
+      - name
+      - description
+      - properties_json
+      - sources
+      - code
+      - xrefs
+      - parents
+      - exact_synonyms
+      - related_synonyms
+      - narrow_synonyms
+      - broad_synonyms
+      - obsolete_terms
+      - obsolete_xrefs
+      - children
+      - ancestors
+      - descendants
+      - therapeutic_areas
+      - is_leaf
+      - concept_ids
+      - concept_names
+      - umls_cui
+      - snomed_full_names
+      - cui_semantic_type
+      - snomed_concept_ids
+    original_property_types:
+      sources: str
+      name: str
+      description: str
+      code: str
+      xrefs: "str[]"
+      parents: "str[]"
+      exact_synonyms: "str[]"
+      related_synonyms: "str[]"
+      narrow_synonyms: "str[]"
+      broad_synonyms: "str[]"
+      obsolete_terms: "str[]"
+      obsolete_xrefs: "str[]"
+      children: "str[]"
+      ancestors: "str[]"
+      descendants: "str[]"
+      therapeutic_areas: "str[]"
+      is_leaf: bool
+      concept_ids: "str[]"
+      concept_names: "str[]"
+      umls_cui: str
+      snomed_full_names: "str[]"
+      cui_semantic_type: str
+      snomed_concept_ids: "str[]"
+
+  Drug:
+    source_schema_key: drug
+    optimuskg_input_label: DRG
+    complete_direct_columns:
+      - id
+      - label
+      - name
+      - description
+      - properties_json
+      - inchi_key
+      - type
+      - synonyms
+      - accession_numbers
+      - canonical_smiles
+      - chemical_abstracts_service_number
+      - unique_ingredient_identifier
+      - black_box_warning
+      - year_of_first_approval
+      - maximum_clinical_trial_phase
+      - has_been_withdrawn
+      - is_approved
+      - trade_names
+      - sources
+      - source_ids
+      - cd_id
+      - cd_formula
+      - cd_mol_weight
+      - calculated_log_p
+      - alogs
+      - tpsa
+      - lipinski
+      - number_of_formulations
+      - mol_file_base64
+      - mol_image_base64
+      - mrdef
+      - enhanced_stereo
+      - aromatic_carbons
+      - sp3_count
+      - sp2_count
+      - sp_count
+      - halogen_count
+      - hetero_sp2_count
+      - rotatable_bonds
+      - o_n
+      - oh_nh
+      - inchi
+      - rgb
+      - fda_labels
+      - status
+      - struct_id
+    original_property_types:
+      name: str
+      inchi_key: str
+      type: str
+      synonyms: "str[]"
+      description: str
+      accession_numbers: "str[]"
+      canonical_smiles: str
+      chemical_abstracts_service_number: str
+      unique_ingredient_identifier: str
+      black_box_warning: bool
+      year_of_first_approval: int
+      maximum_clinical_trial_phase: float
+      has_been_withdrawn: bool
+      is_approved: bool
+      trade_names: "str[]"
+      sources: str
+      source_ids: "str[]"
+      cd_id: str
+      cd_formula: str
+      cd_mol_weight: float
+      calculated_log_p: float
+      alogs: float
+      tpsa: float
+      lipinski: float
+      number_of_formulations: int
+      mol_file_base64: str
+      mol_image_base64: str
+      mrdef: str
+      enhanced_stereo: bool
+      aromatic_carbons: int
+      sp3_count: int
+      sp2_count: int
+      sp_count: int
+      halogen_count: int
+      hetero_sp2_count: int
+      rotatable_bonds: int
+      o_n: int
+      oh_nh: int
+      inchi: str
+      rgb: float
+      fda_labels: int
+      status: str
+      struct_id: str
+
+  Phenotype:
+    source_schema_key: phenotype
+    optimuskg_input_label: PHE
+    complete_direct_columns:
+      - id
+      - label
+      - name
+      - description
+      - properties_json
+      - sources
+      - code
+      - xrefs
+      - parents
+      - exact_synonyms
+      - related_synonyms
+      - narrow_synonyms
+      - broad_synonyms
+      - obsolete_terms
+      - obsolete_xrefs
+      - children
+      - ancestors
+      - descendants
+      - type
+      - ontology
+      - concept_ids
+      - concept_names
+      - umls_cui
+      - snomed_full_names
+      - cui_semantic_type
+      - snomed_concept_ids
+    original_property_types:
+      sources: str
+      name: str
+      description: str
+      code: str
+      xrefs: "str[]"
+      parents: "str[]"
+      exact_synonyms: "str[]"
+      related_synonyms: "str[]"
+      narrow_synonyms: "str[]"
+      broad_synonyms: "str[]"
+      obsolete_terms: "str[]"
+      obsolete_xrefs: "str[]"
+      children: "str[]"
+      ancestors: "str[]"
+      descendants: "str[]"
+      type: str
+      ontology: str
+      concept_ids: "str[]"
+      concept_names: "str[]"
+      umls_cui: str
+      snomed_full_names: "str[]"
+      cui_semantic_type: str
+      snomed_concept_ids: "str[]"
+
+  Anatomy:
+    source_schema_key: anatomy
+    optimuskg_input_label: ANA
+    complete_direct_columns: [id, label, name, description, properties_json, sources, definition, xrefs, synonyms, ontology]
+    original_property_types:
+      sources: str
+      name: str
+      definition: str
+      xrefs: "str[]"
+      synonyms: "str[]"
+      ontology: str
+
+  BiologicalProcess:
+    source_schema_key: biological process
+    optimuskg_input_label: BPO
+    complete_direct_columns: [id, label, name, description, properties_json, sources, definition, xrefs, synonyms, ontology]
+    original_property_types:
+      sources: str
+      name: str
+      definition: str
+      xrefs: "str[]"
+      synonyms: "str[]"
+      ontology: str
+
+  CellularComponent:
+    source_schema_key: cellular component
+    optimuskg_input_label: CCO
+    complete_direct_columns: [id, label, name, description, properties_json, sources, definition, xrefs, synonyms, ontology]
+    original_property_types:
+      sources: str
+      name: str
+      definition: str
+      xrefs: "str[]"
+      synonyms: "str[]"
+      ontology: str
+
+  MolecularFunction:
+    source_schema_key: molecular function
+    optimuskg_input_label: MFN
+    complete_direct_columns: [id, label, name, description, properties_json, sources, definition, xrefs, synonyms, ontology]
+    original_property_types:
+      sources: str
+      name: str
+      definition: str
+      xrefs: "str[]"
+      synonyms: "str[]"
+      ontology: str
+
+  Pathway:
+    source_schema_key: pathway
+    optimuskg_input_label: PWY
+    complete_direct_columns: [id, label, name, description, properties_json, sources, species]
+    original_property_types:
+      name: str
+      sources: str
+      species: str
+
+  Exposure:
+    source_schema_key: exposure
+    optimuskg_input_label: EXP
+    complete_direct_columns: [id, label, name, description, properties_json, sources, source_categories, source_details]
+    original_property_types:
+      sources: str
+      name: str
+      source_categories: "str[]"
+      source_details: str
+
+relationship_types:
+  anatomy_anatomy:
+    pattern: "(Anatomy)-[:anatomy_anatomy]->(Anatomy)"
+    source_schema_key: anatomy anatomy
+    optimuskg_input_label: ANA-ANA
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  anatomy_gene:
+    pattern: "(Anatomy)-[:anatomy_gene]->(Gene)"
+    source_schema_key: anatomy gene
+    optimuskg_input_label: ANA-GEN
+    semantics: linked to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, expression_rank: int, call_quality: str, sources: str}
+
+  biological_process_biological_process:
+    pattern: "(BiologicalProcess)-[:biological_process_biological_process]->(BiologicalProcess)"
+    source_schema_key: biological process biological process
+    optimuskg_input_label: BPO-BPO
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  biological_process_gene:
+    pattern: "(BiologicalProcess)-[:biological_process_gene]->(Gene)"
+    source_schema_key: biological process gene
+    optimuskg_input_label: BPO-GEN
+    semantics: regulates
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str, evidence: "str[]", gene_product: "str[]", eco_ids: "str[]"}
+
+  cellular_component_cellular_component:
+    pattern: "(CellularComponent)-[:cellular_component_cellular_component]->(CellularComponent)"
+    source_schema_key: cellular component cellular component
+    optimuskg_input_label: CCO-CCO
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  cellular_component_gene:
+    pattern: "(CellularComponent)-[:cellular_component_gene]->(Gene)"
+    source_schema_key: cellular component gene
+    optimuskg_input_label: CCO-GEN
+    semantics: regulates
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str, evidence: "str[]", gene_product: "str[]", eco_ids: "str[]"}
+
+  disease_disease:
+    pattern: "(Disease)-[:disease_disease]->(Disease)"
+    source_schema_key: disease disease
+    optimuskg_input_label: DIS-DIS
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  disease_gene:
+    pattern: "(Disease)-[:disease_gene]->(Gene)"
+    source_schema_key: disease gene
+    optimuskg_input_label: DIS-GEN
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types:
+      undirected: bool
+      relation: str
+      evidence_score: float
+      evidence_count: int
+      disease_specificity_index: float
+      disease_pleiotropy_index: float
+      evidence_index: float
+      disgenet_score: float
+      year_initial: str
+      year_final: str
+      number_of_pmids: int
+      number_of_snps: int
+      sources: str
+
+  disease_phenotype:
+    pattern: "(Disease)-[:disease_phenotype]->(Phenotype)"
+    source_schema_key: disease phenotype
+    optimuskg_input_label: DIS-PHE
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types:
+      undirected: bool
+      relation: str
+      aspect: "str[]"
+      bio_curation: "str[]"
+      evidence_type: "str[]"
+      frequency: "str[]"
+      modifiers: "str[]"
+      onset: "str[]"
+      qualifier_not: bool
+      references: "str[]"
+      sexes: "str[]"
+      sources: str
+
+  drug_biological_process:
+    pattern: "(Drug)-[:drug_biological_process]->(BiologicalProcess)"
+    source_schema_key: drug biological process
+    optimuskg_input_label: DRG-BPO
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, reference_ids: "str[]", sources: str, highest_clinical_trial_phase: float}
+
+  drug_disease:
+    pattern: "(Drug)-[:drug_disease]->(Disease)"
+    source_schema_key: drug disease
+    optimuskg_input_label: DRG-DIS
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, reference_ids: "str[]", sources: str, highest_clinical_trial_phase: float, structure_id: str, drug_disease_id: str}
+
+  drug_drug:
+    pattern: "(Drug)-[:drug_drug]->(Drug)"
+    source_schema_key: drug drug
+    optimuskg_input_label: DRG-DRG
+    semantics: physically interacts with
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str, interaction_description: str}
+
+  drug_gene:
+    pattern: "(Drug)-[:drug_gene]->(Gene)"
+    source_schema_key: drug gene
+    optimuskg_input_label: DRG-GEN
+    semantics: physically interacts with
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, source_ids: "str[]", source_urls: "str[]", mechanisms_of_action: "str[]", sources: str}
+
+  drug_phenotype:
+    pattern: "(Drug)-[:drug_phenotype]->(Phenotype)"
+    source_schema_key: drug phenotype
+    optimuskg_input_label: DRG-PHE
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str, reference_ids: "str[]", highest_clinical_trial_phase: float, structure_id: str, drug_disease_id: str}
+
+  exposure_biological_process:
+    pattern: "(Exposure)-[:exposure_biological_process]->(BiologicalProcess)"
+    source_schema_key: exposure biological process
+    optimuskg_input_label: EXP-BPO
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types_group: exposure_association_properties
+
+  exposure_cellular_component:
+    pattern: "(Exposure)-[:exposure_cellular_component]->(CellularComponent)"
+    source_schema_key: exposure cellular component
+    optimuskg_input_label: EXP-CCO
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types_group: exposure_association_properties
+
+  exposure_disease:
+    pattern: "(Exposure)-[:exposure_disease]->(Disease)"
+    source_schema_key: exposure disease
+    optimuskg_input_label: EXP-DIS
+    semantics: linked to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types_group: exposure_association_properties
+
+  exposure_exposure:
+    pattern: "(Exposure)-[:exposure_exposure]->(Exposure)"
+    source_schema_key: exposure exposure
+    optimuskg_input_label: EXP-EXP
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types_group: exposure_association_properties
+
+  exposure_gene:
+    pattern: "(Exposure)-[:exposure_gene]->(Gene)"
+    source_schema_key: exposure gene
+    optimuskg_input_label: EXP-GEN
+    semantics: interacts_with
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types_group: exposure_association_properties
+
+  exposure_molecular_function:
+    pattern: "(Exposure)-[:exposure_molecular_function]->(MolecularFunction)"
+    source_schema_key: exposure molecular function
+    optimuskg_input_label: EXP-MFN
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types_group: exposure_association_properties
+
+  gene_gene:
+    pattern: "(Gene)-[:gene_gene]->(Gene)"
+    source_schema_key: gene gene
+    optimuskg_input_label: GEN-GEN
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  molecular_function_gene:
+    pattern: "(MolecularFunction)-[:molecular_function_gene]->(Gene)"
+    source_schema_key: molecular function gene
+    optimuskg_input_label: MFN-GEN
+    semantics: regulates
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str, evidence: "str[]", gene_product: "str[]", eco_ids: "str[]"}
+
+  molecular_function_molecular_function:
+    pattern: "(MolecularFunction)-[:molecular_function_molecular_function]->(MolecularFunction)"
+    source_schema_key: molecular function molecular function
+    optimuskg_input_label: MFN-MFN
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  pathway_gene:
+    pattern: "(Pathway)-[:pathway_gene]->(Gene)"
+    source_schema_key: pathway gene
+    optimuskg_input_label: PWY-GEN
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  pathway_pathway:
+    pattern: "(Pathway)-[:pathway_pathway]->(Pathway)"
+    source_schema_key: pathway pathway
+    optimuskg_input_label: PWY-PWY
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+  phenotype_gene:
+    pattern: "(Phenotype)-[:phenotype_gene]->(Gene)"
+    source_schema_key: phenotype gene
+    optimuskg_input_label: PHE-GEN
+    semantics: related to
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types:
+      undirected: bool
+      relation: str
+      evidence_score: float
+      evidence_count: int
+      disease_specificity_index: float
+      disease_pleiotropy_index: float
+      evidence_index: float
+      disgenet_score: float
+      year_initial: str
+      year_final: str
+      number_of_pmids: int
+      number_of_snps: int
+      sources: str
+
+  phenotype_phenotype:
+    pattern: "(Phenotype)-[:phenotype_phenotype]->(Phenotype)"
+    source_schema_key: phenotype phenotype
+    optimuskg_input_label: PHE-PHE
+    semantics: has_part
+    direct_columns_complete: [relation, evidence_score, edge_label, undirected, properties_json]
+    original_property_types: {undirected: bool, relation: str, sources: str}
+
+property_groups:
+  exposure_association_properties:
+    undirected: bool
+    relation: str
+    sources: str
+    evidence_count: int
+    number_of_receptors: int
+    receptors: "str[]"
+    receptor_notes: "str[]"
+    smoking_statuses: "str[]"
+    age_entries: int
+    age_range_values: "str[]"
+    age_mean_values: "str[]"
+    age_median_values: "str[]"
+    age_point_values: "str[]"
+    age_open_range_values: "str[]"
+    sexes: "str[]"
+    races: "str[]"
+    methods: "str[]"
+    detection_limit: "str[]"
+    detection_limit_uom: "str[]"
+    detection_frequency: "str[]"
+    mediums: "str[]"
+    assay_notes: "str[]"
+    study_countries: "str[]"
+    states_or_provinces: "str[]"
+    city_town_region_areas: "str[]"
+    exposure_event_notes: "str[]"
+    outcome_relationships: "str[]"
+    exposure_outcome_notes: "str[]"
+    references: "str[]"
+    associated_study_titles: "str[]"
+    enrollment_start_years: "str[]"
+    enrollment_end_years: "str[]"
+    study_factors: "str[]"
+

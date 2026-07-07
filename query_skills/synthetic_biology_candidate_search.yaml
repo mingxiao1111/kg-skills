@@ -1,0 +1,85 @@
+id: synthetic_biology_candidate_search
+description: Search candidate genes for synthetic biology or engineering tasks from functions, pathways, biological processes, molecular functions, and tissue context.
+trigger_intents:
+  - synthetic_biology
+  - candidate_gene_search
+  - enzyme_candidate_search
+keywords:
+  - synthetic biology
+  - engineering
+  - enzyme
+  - biosynthesis
+  - pathway design
+  - candidate gene
+  - 合成生物
+  - 酶
+  - 生物合成
+  - 候选基因
+entity_types:
+  - Pathway
+  - BiologicalProcess
+  - MolecularFunction
+  - Anatomy
+  - Gene
+target_types:
+  - Gene
+  - Pathway
+  - BiologicalProcess
+  - MolecularFunction
+  - Anatomy
+schema_patterns:
+  - (Pathway)-[:pathway_gene]->(Gene)
+  - (BiologicalProcess)-[:biological_process_gene]->(Gene)
+  - (MolecularFunction)-[:molecular_function_gene]->(Gene)
+  - (Anatomy)-[:anatomy_gene]->(Gene)
+  - (Gene)
+use_when:
+  - Use when the user asks for candidate genes or enzymes for biosynthesis, pathway design, pathway engineering, or biological function implementation.
+  - Use when the query starts from a desired function rather than a known disease or drug.
+less_relevant_when:
+  - The user asks for clinical disease treatment evidence.
+pairs_well_with:
+  - function_to_genes
+  - pathway_gene_set
+  - gene_function_ontology
+  - anatomy_gene_expression
+path_strategy:
+  - Start from MolecularFunction or BiologicalProcess when the user names an activity or function.
+  - Start from Pathway when the user names a biosynthetic or metabolic pathway.
+  - Add Gene direct attributes and Anatomy->Gene if expression context matters.
+cypher_constraints:
+  - Do not invent enzyme commission numbers or organism specificity unless present in returned KG data.
+  - Prefer broad candidate recall first, then ask another query for filtering if the result is too broad.
+interpretation_notes:
+  - OptimusKG can propose candidate genes by ontology membership and annotations, but experimental feasibility must be evaluated outside the KG.
+cypher_examples:
+  - question: Find candidate genes for a biosynthetic molecular function.
+    cypher: |
+      MATCH (mf:MolecularFunction)-[mg:molecular_function_gene]->(g:Gene)
+      WHERE lower(mf.name) CONTAINS lower('oxidoreductase')
+         OR lower(mf.definition) CONTAINS lower('oxidoreductase')
+      RETURN 'molecular_function_candidate_gene' AS evidence_type,
+             'MolecularFunction->Gene' AS path,
+             mf.id AS source_id,
+             mf.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             mg.relation AS relation,
+             mg.evidence_score AS evidence_score
+      UNION
+      MATCH (bp:BiologicalProcess)-[bg:biological_process_gene]->(g:Gene)
+      WHERE lower(bp.name) CONTAINS lower('biosynthetic')
+         OR lower(bp.definition) CONTAINS lower('biosynthetic')
+      RETURN 'biological_process_candidate_gene' AS evidence_type,
+             'BiologicalProcess->Gene' AS path,
+             bp.id AS source_id,
+             bp.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             bg.relation AS relation,
+             bg.evidence_score AS evidence_score
+      LIMIT 120

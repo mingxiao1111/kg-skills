@@ -1,0 +1,47 @@
+id: disease_gene_drug
+description: Query drug candidates connected to disease genes.
+trigger_intents:
+- disease_gene_drug
+- drug_target_for_disease
+keywords:
+- drug
+- 药
+- target
+- 靶点
+- disease
+- 疾病
+entity_types:
+- Disease
+- Gene
+target_types:
+- Drug
+- Gene
+schema_patterns:
+- (Disease)-[:disease_gene]->(Gene)<-[:drug_gene]-(Drug)
+cypher_examples:
+- question: 有哪些药物可能通过某疾病相关基因产生作用？
+  cypher: |
+    MATCH (d:Disease)-[dg:disease_gene]->(g:Gene)<-[tg:drug_gene]-(dr:Drug)
+    WHERE d.id = 'MONDO_0004975'
+    RETURN 'disease_gene_drug' AS evidence_type,
+           'Disease->Gene<-Drug' AS path,
+           d.id AS source_id,
+           d.name AS source_name,
+           g.id AS intermediate_id,
+           g.symbol AS intermediate_name,
+           dr.id AS target_id,
+           dr.name AS target_name,
+           tg.relation AS relation,
+           dg.evidence_score AS evidence_score,
+           tg.evidence_score AS secondary_evidence_score
+    ORDER BY evidence_score DESC
+    LIMIT 30
+use_when:
+- Use when the question asks which drugs connect to genes associated with a disease.
+- Use as one angle for therapeutic target or intervention evidence.
+less_relevant_when:
+- The question is mainly asking for broad drug repurposing candidates including direct drug-disease links.
+pairs_well_with:
+- disease_genes
+- drug_repurposing_for_disease
+- gene_profile

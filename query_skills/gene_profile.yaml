@@ -1,0 +1,55 @@
+id: gene_profile
+description: Query direct gene properties such as function descriptions and subcellular locations.
+trigger_intents:
+- gene_profile
+- entity_property
+- function
+keywords:
+- function
+- 功能
+- 属性
+- 描述
+- subcellular
+- druggability
+- tractability
+- targetability
+- target_class
+- safety
+- safety_liabilities
+entity_types:
+- Gene
+target_types:
+- Gene
+schema_patterns:
+- (Gene)
+cypher_examples:
+- question: APOE 的 function_descriptions 是什么？
+  cypher: |
+    MATCH (g:Gene)
+    WHERE g.id = 'ENSG00000130203'
+       OR lower(g.symbol) CONTAINS lower('APOE')
+       OR lower(g.name) CONTAINS lower('APOE')
+    RETURN 'gene_direct_attributes' AS evidence_type,
+           'Gene' AS path,
+           g.id AS source_id,
+           g.symbol AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           g.id AS target_id,
+           g.name AS target_name,
+           'direct_property' AS relation,
+           CAST(NULL AS DOUBLE) AS evidence_score,
+           g.biotype AS biotype,
+           g.function_descriptions AS function_descriptions,
+           g.subcellular_locations AS subcellular_locations
+    LIMIT 10
+use_when:
+- Use for direct stored gene attributes such as symbol, biotype, function_descriptions, subcellular_locations, target_class, tractability, and safety_liabilities.
+- Use as one angle in target druggability or targetability comparison.
+less_relevant_when:
+- The question asks for pathway/process networks rather than direct gene properties.
+pairs_well_with:
+- gene_function_ontology
+- disease_genes
+- disease_gene_drug
+- gene_interaction_network

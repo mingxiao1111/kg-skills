@@ -1,0 +1,73 @@
+id: drug_topic_pathway
+description: Query broad drug mechanism evidence through targets, pathways, GO processes, molecular functions, and disease context.
+trigger_intents:
+- drug_topic_pathway
+- drug_mechanism
+- drug_pathway
+keywords:
+- drug
+- 药
+- pathway
+- 通路
+- process
+- 过程
+- inflammation
+- 炎症
+entity_types:
+- Drug
+target_types:
+- Gene
+- Pathway
+- BiologicalProcess
+- MolecularFunction
+- Disease
+schema_patterns:
+- (Drug)-[:drug_gene]->(Gene)
+- (Drug)-[:drug_disease]->(Disease)
+- (Drug)-[:drug_biological_process]->(BiologicalProcess)
+- (Drug)-[:drug_gene]->(Gene)<-[:pathway_gene]-(Pathway)
+- (Drug)-[:drug_gene]->(Gene)<-[:biological_process_gene]-(BiologicalProcess)
+- (Drug)-[:drug_gene]->(Gene)<-[:molecular_function_gene]-(MolecularFunction)
+- (Drug)-[:drug_gene]->(Gene)<-[:disease_gene]-(Disease)
+path_strategy:
+- Start from query_entity_ids.Drug and use `dr.id IN [...]`.
+- Always retrieve direct drug targets with Drug->Gene for mechanism context.
+- Retrieve direct Drug->Disease indications when the question involves clinical or inflammatory disease context.
+- For mechanism/pathway/process questions, use both all-path context and topic-filtered evidence.
+- Query Pathway, BiologicalProcess, and MolecularFunction separately; Pathway alone is not enough for biomedical mechanisms.
+- Keep all-path context even when topic-filtered rows are empty, because relevant names may not contain the topic term.
+cypher_constraints:
+- 'Use consistent UNION columns: evidence_type, path, source_id, source_name, intermediate_id, intermediate_name, target_id, target_name, relation, evidence_score.'
+- evidence_score must preserve missing values as NULL; do not replace missing scores with 0.0.
+- Each UNION branch must repeat its own MATCH and WHERE.
+- Do not use comments in final Cypher.
+interpretation_notes:
+- Drug->Gene->Pathway/BiologicalProcess/MolecularFunction is an indirect target-annotation path, not direct drug regulation.
+- Drug->Disease may represent indication or association, not necessarily mechanism.
+- topic-filtered empty results do not mean the KG has no mechanism evidence; compare with all-path context.
+output_columns:
+- evidence_type
+- path
+- source_id
+- source_name
+- intermediate_id
+- intermediate_name
+- target_id
+- target_name
+- relation
+- evidence_score
+cypher_examples:
+- question: 某个药物对哪些炎症相关通路有作用？先查全部 Pathway 上下文，再查主题词命中 Pathway。
+  cypher: "MATCH (dr:Drug)-[:drug_gene]->(g:Gene)<-[pg:pathway_gene]-(p:Pathway)\nWHERE dr.id IN ['CHEMBL998']\nRETURN 'all_pathway_context' AS evidence_type,\n       'Drug->Gene->Pathway' AS path,\n       dr.id AS source_id,\n       dr.name AS source_name,\n       g.id AS intermediate_id,\n       g.symbol AS intermediate_name,\n       p.id AS target_id,\n       p.name AS target_name,\n       pg.relation AS relation,\n       pg.evidence_score AS evidence_score\nUNION\nMATCH (dr:Drug)-[:drug_gene]->(g:Gene)<-[pg:pathway_gene]-(p:Pathway)\nWHERE dr.id IN ['CHEMBL998']\n  AND (lower(p.name) CONTAINS lower('inflammation')\n    OR lower(p.description) CONTAINS lower('inflammation')\n    OR lower(p.name) CONTAINS lower('histamine')\n    OR lower(p.description) CONTAINS lower('histamine'))\nRETURN 'topic_filtered_pathway' AS evidence_type,\n       'Drug->Gene->Pathway' AS path,\n       dr.id AS source_id,\n       dr.name AS source_name,\n       g.id AS intermediate_id,\n       g.symbol AS intermediate_name,\n\
+    \       p.id AS target_id,\n       p.name AS target_name,\n       pg.relation AS relation,\n       pg.evidence_score AS evidence_score\nLIMIT 100\n"
+- question: 如果用户问炎症/免疫相关通路或机制，也必须查 BiologicalProcess。
+  cypher: "MATCH (dr:Drug)-[:drug_gene]->(g:Gene)<-[bg:biological_process_gene]-(bp:BiologicalProcess)\nWHERE dr.id IN ['CHEMBL998']\nRETURN 'all_biological_process_context' AS evidence_type,\n       'Drug->Gene->BiologicalProcess' AS path,\n       dr.id AS source_id,\n       dr.name AS source_name,\n       g.id AS intermediate_id,\n       g.symbol AS intermediate_name,\n       bp.id AS target_id,\n       bp.name AS target_name,\n       bg.relation AS relation,\n       bg.evidence_score AS evidence_score\nUNION\nMATCH (dr:Drug)-[:drug_gene]->(g:Gene)<-[bg:biological_process_gene]-(bp:BiologicalProcess)\nWHERE dr.id IN ['CHEMBL998']\n  AND (lower(bp.name) CONTAINS lower('inflammation')\n    OR lower(bp.definition) CONTAINS lower('inflammation')\n    OR lower(bp.synonyms) CONTAINS lower('inflammation'))\nRETURN 'topic_filtered_biological_process' AS evidence_type,\n       'Drug->Gene->BiologicalProcess' AS path,\n       dr.id AS source_id,\n       dr.name AS source_name,\n       g.id AS intermediate_id,\n\
+    \       g.symbol AS intermediate_name,\n       bp.id AS target_id,\n       bp.name AS target_name,\n       bg.relation AS relation,\n       bg.evidence_score AS evidence_score\nLIMIT 100\n"
+use_when:
+- Use when a drug question includes a biological topic such as inflammation, immunity, metabolism, pathway, process, or mechanism.
+less_relevant_when:
+- The question only asks for a simple direct drug target list.
+pairs_well_with:
+- drug_target_profile
+- gene_function_ontology
+- disease_gene_drug

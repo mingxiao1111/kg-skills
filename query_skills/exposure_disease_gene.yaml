@@ -1,0 +1,46 @@
+id: exposure_disease_gene
+description: Query exposure to disease to disease-associated gene evidence chains.
+trigger_intents:
+- exposure_disease_gene
+- exposure_path
+keywords:
+- exposure
+- 暴露
+- pollution
+- 污染
+- disease
+- 疾病
+entity_types:
+- Exposure
+- Disease
+target_types:
+- Gene
+- Disease
+schema_patterns:
+- (Exposure)-[:exposure_disease]->(Disease)-[:disease_gene]->(Gene)
+cypher_examples:
+- question: 某种环境暴露和某疾病在图谱里有什么路径？
+  cypher: |
+    MATCH (e:Exposure)-[ed:exposure_disease]->(d:Disease)-[dg:disease_gene]->(g:Gene)
+    WHERE d.id = 'MONDO_0004975'
+    RETURN 'exposure_disease_gene' AS evidence_type,
+           'Exposure->Disease->Gene' AS path,
+           e.id AS source_id,
+           e.name AS source_name,
+           d.id AS intermediate_id,
+           d.name AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           ed.relation AS relation,
+           dg.evidence_score AS evidence_score,
+           ed.evidence_score AS secondary_evidence_score
+    ORDER BY evidence_score DESC
+    LIMIT 30
+use_when:
+- Use when the question asks for exposure-disease-gene evidence chains.
+less_relevant_when:
+- The question focuses on direct exposure-process/function links rather than disease-mediated chains.
+pairs_well_with:
+- exposure_process_gene
+- disease_genes
+- disease_mechanism_pathway

@@ -1,0 +1,69 @@
+id: anatomy_gene_expression
+description: Query genes linked to anatomy/tissue context and anatomy-gene expression-like evidence.
+trigger_intents:
+- anatomy_gene
+- tissue_gene
+- expression_context
+keywords:
+- anatomy
+- tissue
+- organ
+- expression
+- localization
+- 组织
+- 器官
+- 表达
+- 定位
+entity_types:
+- Anatomy
+- Gene
+target_types:
+- Gene
+- Anatomy
+schema_patterns:
+- (Anatomy)-[:anatomy_gene]->(Gene)
+cypher_examples:
+- question: 某组织/器官关联哪些基因？
+  cypher: |
+    MATCH (a:Anatomy)-[r:anatomy_gene]->(g:Gene)
+    WHERE a.id = 'UBERON_0000955'
+       OR lower(a.name) CONTAINS lower('brain')
+       OR lower(a.definition) CONTAINS lower('brain')
+       OR lower(a.synonyms) CONTAINS lower('brain')
+    RETURN 'anatomy_gene' AS evidence_type,
+           'Anatomy->Gene' AS path,
+           a.id AS source_id,
+           a.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           a.definition AS definition_or_description
+    ORDER BY r.evidence_score DESC
+    LIMIT 50
+- question: 某基因在哪些组织/解剖结构中有图谱关联？
+  cypher: |
+    MATCH (a:Anatomy)-[r:anatomy_gene]->(g:Gene)
+    WHERE g.id = 'ENSG00000130203'
+    RETURN 'gene_anatomy' AS evidence_type,
+           'Anatomy->Gene' AS path,
+           g.id AS source_id,
+           g.symbol AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           a.id AS target_id,
+           a.name AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           a.definition AS definition_or_description
+    ORDER BY r.evidence_score DESC
+    LIMIT 50
+use_when:
+- Use for anatomy, tissue, organ, expression-context, or localization questions that need anatomy-gene links.
+less_relevant_when:
+- The question is mainly about molecular function, disease mechanism, or drug targets without tissue/anatomy context.
+pairs_well_with:
+- gene_profile
+- gene_function_ontology

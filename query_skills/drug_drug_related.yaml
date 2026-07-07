@@ -1,0 +1,47 @@
+id: drug_drug_related
+description: Explore related drugs and drug-drug graph edges for medicinal chemistry or drug class context. This does not provide chemical synthesis routes.
+trigger_intents:
+- related_drugs
+- drug_drug
+- medicinal_chemistry_context
+keywords:
+- related drug
+- analog
+- drug class
+- medicinal chemistry
+- 药物类似物
+- 相关药物
+- 药物类别
+- 药物化学
+entity_types:
+- Drug
+target_types:
+- Drug
+schema_patterns:
+- (Drug)-[:drug_drug]->(Drug)
+cypher_examples:
+- question: 某药物有哪些图谱相关药物或类似药物？
+  cypher: |
+    MATCH (dr:Drug)-[r:drug_drug]->(other:Drug)
+    WHERE dr.id = 'CHEMBL25'
+    RETURN 'drug_drug_related' AS evidence_type,
+           'Drug->Drug' AS path,
+           dr.id AS source_id,
+           dr.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           other.id AS target_id,
+           other.name AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           other.description AS definition_or_description
+    ORDER BY evidence_score DESC
+    LIMIT 50
+use_when:
+- Use for related drugs, drug class context, analog-like KG neighbors, or medicinal chemistry context.
+less_relevant_when:
+- The question asks for true chemical synthesis routes; this KG does not encode synthetic routes.
+- The question asks for disease mechanism rather than drug-drug context.
+pairs_well_with:
+- drug_target_profile
+- drug_topic_pathway

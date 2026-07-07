@@ -1,0 +1,58 @@
+id: gene_function_ontology
+description: Profile genes through molecular functions, biological processes, cellular components, and pathways.
+trigger_intents:
+- gene_function
+- gene_ontology
+- gene_mechanism
+keywords:
+- gene
+- function
+- ontology
+- pathway
+- location
+- 基因
+- 功能
+- 分子功能
+- 生物过程
+- 亚细胞定位
+entity_types:
+- Gene
+target_types:
+- MolecularFunction
+- BiologicalProcess
+- CellularComponent
+- Pathway
+schema_patterns:
+- (MolecularFunction)-[:molecular_function_gene]->(Gene)
+- (BiologicalProcess)-[:biological_process_gene]->(Gene)
+- (CellularComponent)-[:cellular_component_gene]->(Gene)
+- (Pathway)-[:pathway_gene]->(Gene)
+- (Disease)-[:disease_gene]->(Gene)
+- (Drug)-[:drug_gene]->(Gene)
+path_strategy:
+- Start from query_entity_ids.Gene and use `g.id IN [...]`.
+- For gene profile questions, retrieve direct Gene properties first.
+- Then retrieve MolecularFunction, BiologicalProcess, CellularComponent, and Pathway.
+- Include Disease and Drug context when the user asks disease relevance, therapeutics, targets, or intervention.
+- Use all-path context plus topic-filtered evidence when user asks about a specific process or mechanism.
+cypher_constraints:
+- Prefer separate MATCH branches or UNION evidence rows over huge collect lists when downstream explanation needs evidence chains.
+- Keep target type explicit in evidence_type or path.
+- Use CAST(NULL AS DOUBLE) AS evidence_score when a branch has no meaningful edge score; do not replace missing scores with 0.0.
+interpretation_notes:
+- GO and pathway annotations describe gene function/context, not necessarily disease causality.
+- Drug->Gene evidence describes drug-target relation or interaction context.
+cypher_examples:
+- question: 某个基因的分子功能、生物过程、细胞定位和通路是什么？使用统一证据行。
+  cypher: "MATCH (g:Gene)\nWHERE g.id IN ['ENSG00000130203']\nRETURN 'gene_profile' AS evidence_type,\n       'Gene' AS path,\n       g.id AS source_id,\n       g.symbol AS source_name,\n       '' AS intermediate_id,\n       '' AS intermediate_name,\n       g.id AS target_id,\n       g.name AS target_name,\n       'profile' AS relation,\n       CAST(NULL AS DOUBLE) AS evidence_score\nUNION\nMATCH (mf:MolecularFunction)-[r:molecular_function_gene]->(g:Gene)\nWHERE g.id IN ['ENSG00000130203']\nRETURN 'molecular_function' AS evidence_type,\n       'MolecularFunction->Gene' AS path,\n       g.id AS source_id,\n       g.symbol AS source_name,\n       '' AS intermediate_id,\n       '' AS intermediate_name,\n       mf.id AS target_id,\n       mf.name AS target_name,\n       r.relation AS relation,\n       r.evidence_score AS evidence_score\nUNION\nMATCH (bp:BiologicalProcess)-[r:biological_process_gene]->(g:Gene)\nWHERE g.id IN ['ENSG00000130203']\nRETURN 'biological_process' AS evidence_type,\n\
+    \       'BiologicalProcess->Gene' AS path,\n       g.id AS source_id,\n       g.symbol AS source_name,\n       '' AS intermediate_id,\n       '' AS intermediate_name,\n       bp.id AS target_id,\n       bp.name AS target_name,\n       r.relation AS relation,\n       r.evidence_score AS evidence_score\nLIMIT 100\n"
+use_when:
+- 'Use for gene-centered functional context: GO molecular functions, biological processes, cellular components, pathways, and mechanism annotations.'
+- Use as one angle in target comparison or druggability analysis.
+less_relevant_when:
+- The question only needs direct stored gene properties such as function_descriptions or tractability.
+pairs_well_with:
+- gene_profile
+- disease_genes
+- disease_gene_drug
+- pathway_gene_set

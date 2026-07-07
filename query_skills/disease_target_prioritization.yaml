@@ -1,0 +1,76 @@
+id: disease_target_prioritization
+description: Prioritize disease-relevant gene targets by disease evidence, existing therapeutic evidence, and mechanism context.
+trigger_intents:
+  - disease_target_prioritization
+  - target_ranking
+  - target_selection
+keywords:
+  - prioritize
+  - ranking
+  - target selection
+  - disease target
+  - evidence score
+  - 靶点优先级
+  - 靶点排序
+  - 候选靶点
+entity_types:
+  - Disease
+  - Gene
+target_types:
+  - Gene
+  - Drug
+  - Pathway
+  - BiologicalProcess
+schema_patterns:
+  - (Disease)-[:disease_gene]->(Gene)
+  - (Drug)-[:drug_gene]->(Gene)
+  - (Pathway)-[:pathway_gene]->(Gene)
+  - (BiologicalProcess)-[:biological_process_gene]->(Gene)
+use_when:
+  - Use when the user asks which genes are better disease targets, or how to rank candidate targets.
+  - Use when the question contains a disease plus candidate genes or asks to discover candidates.
+less_relevant_when:
+  - The question is only about one drug's direct targets.
+pairs_well_with:
+  - disease_genes
+  - target_druggability_profile
+  - therapeutic_evidence_context
+  - mechanism_context
+path_strategy:
+  - If candidate genes are given, compare them; if not, start from Disease->Gene ranked by evidence_score.
+  - Add Drug->Gene to identify existing pharmacological evidence.
+  - Add GO/Pathway context for mechanism plausibility.
+cypher_constraints:
+  - Prefer ORDER BY evidence_score DESC when ranking disease-gene associations.
+  - Use LIMIT generously for professional analysis, then aggregate in the answer layer.
+interpretation_notes:
+  - Prioritization should separate disease relevance, targetability, safety annotation, and mechanism plausibility.
+cypher_examples:
+  - question: Rank Alzheimer disease target candidates and include therapeutic evidence.
+    cypher: |
+      MATCH (d:Disease)-[dg:disease_gene]->(g:Gene)
+      WHERE lower(d.name) CONTAINS lower('Alzheimer')
+      RETURN 'disease_gene_priority' AS evidence_type,
+             'Disease->Gene' AS path,
+             d.id AS source_id,
+             d.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             dg.relation AS relation,
+             dg.evidence_score AS evidence_score
+      UNION
+      MATCH (d:Disease)-[:disease_gene]->(g:Gene)<-[tg:drug_gene]-(dr:Drug)
+      WHERE lower(d.name) CONTAINS lower('Alzheimer')
+      RETURN 'disease_gene_drug_context' AS evidence_type,
+             'Disease->Gene<-Drug' AS path,
+             d.id AS source_id,
+             d.name AS source_name,
+             g.id AS intermediate_id,
+             g.symbol AS intermediate_name,
+             dr.id AS target_id,
+             dr.name AS target_name,
+             tg.relation AS relation,
+             tg.evidence_score AS evidence_score
+      LIMIT 150

@@ -1,0 +1,95 @@
+id: mechanism_context
+description: Retrieve mechanism context through pathways, GO biological processes, molecular functions, and cellular components for genes, diseases, or drugs.
+trigger_intents:
+  - mechanism_context
+  - pathway_context
+  - go_context
+keywords:
+  - mechanism
+  - pathway
+  - biological process
+  - molecular function
+  - cellular component
+  - GO
+  - 通路
+  - 机制
+  - 生物过程
+  - 分子功能
+entity_types:
+  - Gene
+  - Disease
+  - Drug
+target_types:
+  - Pathway
+  - BiologicalProcess
+  - MolecularFunction
+  - CellularComponent
+  - Gene
+schema_patterns:
+  - (Pathway)-[:pathway_gene]->(Gene)
+  - (BiologicalProcess)-[:biological_process_gene]->(Gene)
+  - (MolecularFunction)-[:molecular_function_gene]->(Gene)
+  - (CellularComponent)-[:cellular_component_gene]->(Gene)
+  - (Disease)-[:disease_gene]->(Gene)<-[:pathway_gene]-(Pathway)
+  - (Drug)-[:drug_gene]->(Gene)<-[:biological_process_gene]-(BiologicalProcess)
+use_when:
+  - Use when the user asks for mechanisms, pathways, functions, compartments, or downstream biology.
+  - Use with disease or drug questions after resolving the connecting genes.
+less_relevant_when:
+  - The question asks only for drug approval status or direct disease indications.
+pairs_well_with:
+  - gene_function_ontology
+  - disease_mechanism_pathway
+  - drug_topic_pathway
+  - comparative_target_assessment
+path_strategy:
+  - Use Pathway and BiologicalProcess together; Pathway-only retrieval often misses GO process evidence.
+  - For broad questions, query all mechanism annotations first, then add topic-filtered branches.
+  - Include MolecularFunction and CellularComponent when target biology or synthetic biology design is relevant.
+cypher_constraints:
+  - Topic filters should be optional branches, not the only retrieval path.
+  - Use real relationship directions from schema: ontology concept nodes point to Gene.
+interpretation_notes:
+  - Gene annotation paths support mechanism hypotheses; they are not direct proof that a disease or drug regulates the pathway.
+cypher_examples:
+  - question: Retrieve pathway and GO mechanism context for APOE.
+    cypher: |
+      MATCH (p:Pathway)-[pg:pathway_gene]->(g:Gene)
+      WHERE g.symbol IN ['APOE']
+      RETURN 'pathway_context' AS evidence_type,
+             'Pathway->Gene' AS path,
+             p.id AS source_id,
+             p.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             pg.relation AS relation,
+             pg.evidence_score AS evidence_score
+      UNION
+      MATCH (bp:BiologicalProcess)-[bg:biological_process_gene]->(g:Gene)
+      WHERE g.symbol IN ['APOE']
+      RETURN 'biological_process_context' AS evidence_type,
+             'BiologicalProcess->Gene' AS path,
+             bp.id AS source_id,
+             bp.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             bg.relation AS relation,
+             bg.evidence_score AS evidence_score
+      UNION
+      MATCH (mf:MolecularFunction)-[mg:molecular_function_gene]->(g:Gene)
+      WHERE g.symbol IN ['APOE']
+      RETURN 'molecular_function_context' AS evidence_type,
+             'MolecularFunction->Gene' AS path,
+             mf.id AS source_id,
+             mf.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             mg.relation AS relation,
+             mg.evidence_score AS evidence_score
+      LIMIT 120

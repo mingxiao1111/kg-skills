@@ -1,0 +1,67 @@
+id: drug_repurposing_for_disease
+description: Find drug repurposing candidates by disease genes and direct drug-disease associations.
+trigger_intents:
+- drug_repurposing
+- candidate_drug_for_disease
+- disease_drug
+keywords:
+- repurposing
+- candidate drug
+- indication
+- target
+- disease
+- 药物重定位
+- 候选药物
+- 适应症
+- 靶点
+- 疾病
+entity_types:
+- Disease
+target_types:
+- Drug
+- Gene
+schema_patterns:
+- (Disease)-[:disease_gene]->(Gene)<-[:drug_gene]-(Drug)
+- (Drug)-[:drug_disease]->(Disease)
+cypher_examples:
+- question: 某疾病有哪些基于靶点的候选药物？
+  cypher: |
+    MATCH (d:Disease)-[dg:disease_gene]->(g:Gene)<-[tg:drug_gene]-(dr:Drug)
+    WHERE d.id = 'MONDO_0004975'
+    RETURN 'repurposing_by_disease_gene' AS evidence_type,
+           'Disease->Gene<-Drug' AS path,
+           d.id AS source_id,
+           d.name AS source_name,
+           g.id AS intermediate_id,
+           g.symbol AS intermediate_name,
+           dr.id AS target_id,
+           dr.name AS target_name,
+           tg.relation AS relation,
+           dg.evidence_score AS evidence_score,
+           tg.evidence_score AS secondary_evidence_score
+    ORDER BY evidence_score DESC
+    LIMIT 50
+- question: 某疾病是否有直接药物关联？
+  cypher: |
+    MATCH (dr:Drug)-[r:drug_disease]->(d:Disease)
+    WHERE d.id = 'MONDO_0004975'
+    RETURN 'direct_drug_disease' AS evidence_type,
+           'Drug->Disease' AS path,
+           dr.id AS source_id,
+           dr.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           d.id AS target_id,
+           d.name AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score
+    ORDER BY evidence_score DESC
+    LIMIT 50
+use_when:
+- Use when the question asks for candidate drugs, drug repurposing, intervention options, or disease-linked drug evidence.
+less_relevant_when:
+- The question only asks for existing drugs connected to a specific disease gene path.
+pairs_well_with:
+- disease_genes
+- disease_gene_drug
+- drug_target_profile

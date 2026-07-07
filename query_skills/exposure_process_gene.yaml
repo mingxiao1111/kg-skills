@@ -1,0 +1,83 @@
+id: exposure_process_gene
+description: Link environmental exposure to biological processes and genes, useful for disease mechanism hypotheses.
+trigger_intents:
+- exposure_process
+- exposure_gene_mechanism
+- environmental_mechanism
+keywords:
+- exposure
+- environment
+- pollution
+- biological process
+- gene
+- 暴露
+- 环境
+- 污染
+- 生物过程
+- 基因
+entity_types:
+- Exposure
+target_types:
+- BiologicalProcess
+- Gene
+- Disease
+schema_patterns:
+- (Exposure)-[:exposure_biological_process]->(BiologicalProcess)
+- (Exposure)-[:exposure_gene]->(Gene)
+- (Exposure)-[:exposure_disease]->(Disease)-[:disease_gene]->(Gene)
+- (Exposure)-[:exposure_molecular_function]->(MolecularFunction)
+path_strategy:
+- Start from query_entity_ids.Exposure and use `e.id IN [...]`.
+- Retrieve direct Exposure->Disease, Exposure->Gene, Exposure->BiologicalProcess, and Exposure->MolecularFunction context.
+- For disease mechanism questions, connect Exposure->Disease->Gene and compare with direct Exposure->Gene.
+- Use all-path context plus topic-filtered branches when user asks a specific disease/process.
+cypher_constraints:
+- Keep exposure, disease/process/function, gene identifiers in separate columns.
+- Do not interpret exposure paths as causal proof without explicit source evidence.
+interpretation_notes:
+- Exposure associations are KG links and should be presented as hypothesis-generating evidence.
+cypher_examples:
+- question: 某环境暴露关联哪些生物过程？
+  cypher: |
+    MATCH (e:Exposure)-[r:exposure_biological_process]->(bp:BiologicalProcess)
+    WHERE e.id = 'air pollution'
+       OR lower(e.name) CONTAINS lower('air pollution')
+    RETURN 'exposure_biological_process' AS evidence_type,
+           'Exposure->BiologicalProcess' AS path,
+           e.id AS source_id,
+           e.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           bp.id AS target_id,
+           bp.name AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           bp.definition AS definition_or_description
+    ORDER BY r.evidence_score DESC
+    LIMIT 50
+- question: 某环境暴露通过疾病相关基因形成什么证据链？
+  cypher: |
+    MATCH (e:Exposure)-[ed:exposure_disease]->(d:Disease)-[dg:disease_gene]->(g:Gene)
+    WHERE e.id = 'air pollution'
+       OR lower(e.name) CONTAINS lower('air pollution')
+    RETURN 'exposure_disease_gene' AS evidence_type,
+           'Exposure->Disease->Gene' AS path,
+           e.id AS source_id,
+           e.name AS source_name,
+           d.id AS intermediate_id,
+           d.name AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           dg.relation AS relation,
+           dg.evidence_score AS evidence_score,
+           g.function_descriptions AS definition_or_description
+    ORDER BY dg.evidence_score DESC
+    LIMIT 50
+use_when:
+- Use when environmental exposure questions ask for biological processes, molecular functions, genes, or disease-mechanism hypotheses.
+less_relevant_when:
+- The question only asks whether an exposure is linked to a disease, without process/gene mechanism.
+pairs_well_with:
+- exposure_disease_gene
+- disease_mechanism_pathway
+- gene_function_ontology

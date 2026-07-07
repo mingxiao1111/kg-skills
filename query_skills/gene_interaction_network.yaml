@@ -1,0 +1,67 @@
+id: gene_interaction_network
+description: Explore gene-gene neighborhoods and shared disease/pathway context for gene prioritization.
+trigger_intents:
+- gene_network
+- gene_interaction
+- gene_prioritization
+keywords:
+- interaction
+- network
+- neighbor
+- gene prioritization
+- 相互作用
+- 网络
+- 邻居
+- 基因优先级
+entity_types:
+- Gene
+target_types:
+- Gene
+- Disease
+- Pathway
+schema_patterns:
+- (Gene)-[:gene_gene]->(Gene)
+- (Disease)-[:disease_gene]->(Gene)
+- (Pathway)-[:pathway_gene]->(Gene)
+cypher_examples:
+- question: 某基因的一跳相互作用邻居有哪些？
+  cypher: |
+    MATCH (g:Gene)-[r:gene_gene]->(n:Gene)
+    WHERE g.id = 'ENSG00000130203'
+    RETURN 'gene_interaction_neighbor' AS evidence_type,
+           'Gene->Gene' AS path,
+           g.id AS source_id,
+           g.symbol AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           n.id AS target_id,
+           n.symbol AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           n.name AS definition_or_description
+    ORDER BY evidence_score DESC
+    LIMIT 50
+- question: 某基因邻居涉及哪些疾病？
+  cypher: |
+    MATCH (g:Gene)-[:gene_gene]->(n:Gene)<-[dg:disease_gene]-(d:Disease)
+    WHERE g.id = 'ENSG00000130203'
+    RETURN 'gene_neighbor_disease_context' AS evidence_type,
+           'Gene->Gene<-Disease' AS path,
+           g.id AS source_id,
+           g.symbol AS source_name,
+           n.id AS intermediate_id,
+           n.symbol AS intermediate_name,
+           d.id AS target_id,
+           d.name AS target_name,
+           dg.relation AS relation,
+           dg.evidence_score AS evidence_score
+    ORDER BY evidence_score DESC
+    LIMIT 50
+use_when:
+- Use when gene-gene neighborhood, shared disease/pathway context, or gene prioritization networks are requested.
+less_relevant_when:
+- The question asks for direct gene attributes or ontology annotations only.
+pairs_well_with:
+- gene_profile
+- gene_function_ontology
+- disease_genes

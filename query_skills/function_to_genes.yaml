@@ -1,0 +1,65 @@
+id: function_to_genes
+description: Find genes with a molecular function or catalytic activity, useful for synthetic biology enzyme/gene candidate search.
+trigger_intents:
+- function_to_genes
+- enzyme_candidate
+- catalytic_genes
+- synthetic_biology_gene_search
+keywords:
+- enzyme
+- catalytic
+- binding
+- molecular function
+- synthetic biology
+- enzyme candidate
+- 酶
+- 催化
+- 结合
+- 分子功能
+- 合成生物
+- 候选基因
+entity_types:
+- MolecularFunction
+target_types:
+- Gene
+schema_patterns:
+- (MolecularFunction)-[:molecular_function_gene]->(Gene)
+path_strategy:
+- Start from query_entity_ids.MolecularFunction when available.
+- If no grounded MolecularFunction id exists, search by topic terms over name, definition, and synonyms.
+- Return candidate genes with gene id, name, symbol, relation, evidence_score, and optionally function definition.
+- For synthetic biology questions, treat this as candidate discovery, not final enzyme validation.
+cypher_constraints:
+- Keep MolecularFunction id/name and Gene id/symbol in the output.
+- Use LIMIT 100 for broad candidate discovery unless the user asks for a small shortlist.
+interpretation_notes:
+- Molecular function annotation means the gene product is associated with the function; it does not guarantee suitability for engineering without sequence, organism, expression, and assay validation.
+cypher_examples:
+- question: 找具有某种催化/结合功能的候选基因。
+  cypher: |
+    MATCH (mf:MolecularFunction)-[r:molecular_function_gene]->(g:Gene)
+    WHERE mf.id = 'GO_0003677'
+       OR lower(mf.name) CONTAINS lower('binding')
+       OR lower(mf.definition) CONTAINS lower('binding')
+       OR lower(mf.synonyms) CONTAINS lower('binding')
+    RETURN 'molecular_function_gene' AS evidence_type,
+           'MolecularFunction->Gene' AS path,
+           mf.id AS source_id,
+           mf.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           mf.definition AS definition_or_description
+    ORDER BY r.evidence_score DESC
+    LIMIT 50
+use_when:
+- Use when starting from a molecular function, catalytic activity, binding function, enzyme activity, or synthetic-biology function requirement to find genes.
+less_relevant_when:
+- The question starts from a known gene and asks what it does; then gene_function_ontology or gene_profile is more relevant.
+pairs_well_with:
+- pathway_gene_set
+- gene_profile
+- gene_function_ontology

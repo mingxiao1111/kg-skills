@@ -1,0 +1,75 @@
+id: target_druggability_profile
+description: Profile gene targets for druggability, tractability, target class, safety liabilities, and existing drug-target evidence.
+trigger_intents:
+  - target_druggability
+  - targetability
+  - tractability
+keywords:
+  - druggability
+  - targetability
+  - tractability
+  - target_class
+  - safety_liabilities
+  - target class
+  - 可成药性
+  - 可靶向性
+entity_types:
+  - Gene
+target_types:
+  - Gene
+  - Drug
+  - Disease
+schema_patterns:
+  - (Gene)
+  - (Drug)-[:drug_gene]->(Gene)
+  - (Disease)-[:disease_gene]->(Gene)
+use_when:
+  - Use when the user asks whether a gene is druggable, targetable, tractable, or likely to be a useful therapeutic target.
+  - Use as one component of target comparison or target prioritization.
+less_relevant_when:
+  - The question is about pathway membership only and does not need target attributes or drug evidence.
+pairs_well_with:
+  - comparative_target_assessment
+  - therapeutic_evidence_context
+  - disease_target_prioritization
+path_strategy:
+  - First query direct Gene properties for target_class, tractability, and safety_liabilities.
+  - Then query Drug->Gene evidence to see whether drugs or compounds already target the gene.
+  - If a disease is provided, include Disease->Gene evidence to connect tractability with disease relevance.
+cypher_constraints:
+  - Use exact candidate IDs or symbols from kg_context when available.
+  - Do not convert missing tractability or safety_liabilities to negative evidence.
+interpretation_notes:
+  - Missing target_class or tractability means unannotated in this KG, not necessarily undruggable.
+  - Drug-target rows need relation semantics; INHIBITOR, AGONIST, ANTAGONIST, TARGET, and ENZYME should not be merged as the same effect.
+cypher_examples:
+  - question: Profile APP and MAPT for druggability and existing drug-target evidence.
+    cypher: |
+      MATCH (g:Gene)
+      WHERE g.symbol IN ['APP', 'MAPT']
+      RETURN 'gene_direct_attributes' AS evidence_type,
+             'Gene' AS path,
+             g.id AS source_id,
+             g.symbol AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.name AS target_name,
+             'target_attributes' AS relation,
+             CAST(NULL AS DOUBLE) AS evidence_score,
+             g.properties_json AS definition_or_description
+      UNION
+      MATCH (dr:Drug)-[tg:drug_gene]->(g:Gene)
+      WHERE g.symbol IN ['APP', 'MAPT']
+      RETURN 'drug_target_evidence' AS evidence_type,
+             'Drug->Gene' AS path,
+             dr.id AS source_id,
+             dr.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             tg.relation AS relation,
+             tg.evidence_score AS evidence_score,
+             dr.properties_json AS definition_or_description
+      LIMIT 100

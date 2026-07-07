@@ -1,0 +1,46 @@
+id: disease_genes
+description: Query disease-associated genes ranked by evidence score.
+trigger_intents:
+- disease_genes
+- disease_gene_association
+keywords:
+- disease
+- 疾病
+- gene
+- 基因
+- evidence
+- 证据
+entity_types:
+- Disease
+target_types:
+- Gene
+schema_patterns:
+- (Disease)-[:disease_gene]->(Gene)
+cypher_examples:
+- question: 某疾病高证据相关基因有哪些？
+  cypher: |
+    MATCH (d:Disease)-[r:disease_gene]->(g:Gene)
+    WHERE d.id = 'MONDO_0004975'
+    RETURN 'disease_gene_association' AS evidence_type,
+           'Disease->Gene' AS path,
+           d.id AS source_id,
+           d.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           g.name AS definition_or_description
+    ORDER BY evidence_score DESC
+    LIMIT 30
+use_when:
+- Use to ground a disease in its associated genes and evidence scores.
+- Use as an anchor step before comparing targets in a disease context.
+less_relevant_when:
+- The disease entity is not central to the user question.
+pairs_well_with:
+- gene_profile
+- gene_function_ontology
+- disease_gene_drug
+- disease_mechanism_pathway

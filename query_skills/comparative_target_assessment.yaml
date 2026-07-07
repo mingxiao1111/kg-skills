@@ -1,0 +1,93 @@
+id: comparative_target_assessment
+description: Compare candidate gene targets in a disease or mechanism context across disease evidence, drug evidence, and mechanism annotations.
+trigger_intents:
+  - target_comparison
+  - comparative_target_assessment
+  - druggability_comparison
+keywords:
+  - compare
+  - comparison
+  - targetability
+  - druggability
+  - tractability
+  - tau
+  - amyloid
+  - Aβ
+  - 可成药性
+  - 靶点比较
+entity_types:
+  - Disease
+  - Gene
+target_types:
+  - Gene
+  - Drug
+  - Pathway
+  - BiologicalProcess
+schema_patterns:
+  - (Disease)-[:disease_gene]->(Gene)
+  - (Drug)-[:drug_gene]->(Gene)
+  - (Pathway)-[:pathway_gene]->(Gene)
+  - (BiologicalProcess)-[:biological_process_gene]->(Gene)
+use_when:
+  - Use when the user compares two or more targets within a disease, pathway, or therapeutic context.
+  - Use when the answer needs multiple angles: disease association, direct drug evidence, biology, and target attributes.
+less_relevant_when:
+  - The user asks for one simple gene property without comparison.
+pairs_well_with:
+  - target_druggability_profile
+  - disease_target_prioritization
+  - therapeutic_evidence_context
+  - mechanism_context
+path_strategy:
+  - Resolve all compared genes as a candidate set; do not force a single winner before retrieval.
+  - Query disease evidence, drug-target evidence, and mechanism annotations as separate UNION branches.
+  - For broad professional questions, prefer all relevant context first; add topic filters only as a second branch.
+cypher_constraints:
+  - Preserve missing evidence_score as NULL.
+  - Keep one row per evidence path; let answer aggregation summarize repeated rows later.
+interpretation_notes:
+  - KG evidence can compare association and known targeting evidence, but it cannot by itself prove clinical success.
+  - Higher drug-target evidence is not identical to better therapeutic tractability; inspect safety, biology, and disease relevance together.
+cypher_examples:
+  - question: Compare APP and MAPT targetability in Alzheimer disease from multiple KG angles.
+    cypher: |
+      MATCH (d:Disease)-[dg:disease_gene]->(g:Gene)
+      WHERE lower(d.name) CONTAINS lower('Alzheimer')
+        AND g.symbol IN ['APP', 'MAPT']
+      RETURN 'disease_gene_evidence' AS evidence_type,
+             'Disease->Gene' AS path,
+             d.id AS source_id,
+             d.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             dg.relation AS relation,
+             dg.evidence_score AS evidence_score
+      UNION
+      MATCH (dr:Drug)-[tg:drug_gene]->(g:Gene)
+      WHERE g.symbol IN ['APP', 'MAPT']
+      RETURN 'drug_target_evidence' AS evidence_type,
+             'Drug->Gene' AS path,
+             dr.id AS source_id,
+             dr.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             tg.relation AS relation,
+             tg.evidence_score AS evidence_score
+      UNION
+      MATCH (bp:BiologicalProcess)-[bg:biological_process_gene]->(g:Gene)
+      WHERE g.symbol IN ['APP', 'MAPT']
+      RETURN 'biological_process_context' AS evidence_type,
+             'BiologicalProcess->Gene' AS path,
+             bp.id AS source_id,
+             bp.name AS source_name,
+             NULL AS intermediate_id,
+             NULL AS intermediate_name,
+             g.id AS target_id,
+             g.symbol AS target_name,
+             bg.relation AS relation,
+             bg.evidence_score AS evidence_score
+      LIMIT 120

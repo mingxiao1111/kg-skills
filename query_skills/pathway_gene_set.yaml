@@ -1,0 +1,81 @@
+id: pathway_gene_set
+description: Return genes in a pathway or biological process, useful for pathway interpretation and engineering target selection.
+trigger_intents:
+- pathway_genes
+- pathway_gene_set
+- process_genes
+- engineering_targets
+keywords:
+- pathway genes
+- pathway
+- biological process
+- engineering
+- 通路基因
+- 通路
+- 生物过程
+- 工程靶点
+entity_types:
+- Pathway
+- BiologicalProcess
+target_types:
+- Gene
+schema_patterns:
+- (Pathway)-[:pathway_gene]->(Gene)
+- (BiologicalProcess)-[:biological_process_gene]->(Gene)
+path_strategy:
+- Start from query_entity_ids.Pathway or query_entity_ids.BiologicalProcess when available.
+- For broad pathway/process questions, retrieve both Pathway->Gene and BiologicalProcess->Gene if both target types are plausible.
+- For engineering target selection, return genes with symbols and relation/evidence_score, then let the answer discuss prioritization limits.
+- Use topic-filtered search only as a supplement; keep all genes for the grounded pathway/process.
+cypher_constraints:
+- Keep pathway/process id/name and gene id/symbol in the output.
+- Do not merge Pathway and BiologicalProcess branches unless UNION columns and types are identical.
+interpretation_notes:
+- Pathway membership and GO process association are functional context; they are not sufficient by themselves to select an engineering target.
+cypher_examples:
+- question: 某通路包含哪些基因？
+  cypher: |
+    MATCH (p:Pathway)-[r:pathway_gene]->(g:Gene)
+    WHERE p.id = 'R-HSA-114608'
+       OR lower(p.name) CONTAINS lower('inflammation')
+    RETURN 'pathway_gene' AS evidence_type,
+           'Pathway->Gene' AS path,
+           p.id AS source_id,
+           p.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           p.description AS definition_or_description
+    ORDER BY g.symbol
+    LIMIT 50
+- question: 某生物过程关联哪些基因？
+  cypher: |
+    MATCH (bp:BiologicalProcess)-[r:biological_process_gene]->(g:Gene)
+    WHERE bp.id = 'GO_0006954'
+       OR lower(bp.name) CONTAINS lower('inflammation')
+       OR lower(bp.definition) CONTAINS lower('inflammation')
+    RETURN 'biological_process_gene' AS evidence_type,
+           'BiologicalProcess->Gene' AS path,
+           bp.id AS source_id,
+           bp.name AS source_name,
+           NULL AS intermediate_id,
+           NULL AS intermediate_name,
+           g.id AS target_id,
+           g.symbol AS target_name,
+           r.relation AS relation,
+           r.evidence_score AS evidence_score,
+           bp.definition AS definition_or_description
+    ORDER BY g.symbol
+    LIMIT 50
+use_when:
+- Use when starting from a pathway or biological process to retrieve member/associated genes.
+- Use for pathway interpretation, engineering target selection, or pathway-level comparison.
+less_relevant_when:
+- The question starts from a gene and asks which pathways it belongs to; then gene_function_ontology is more relevant.
+pairs_well_with:
+- function_to_genes
+- gene_function_ontology
+- disease_mechanism_pathway
