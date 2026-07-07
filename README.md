@@ -1,6 +1,7 @@
 # OptimusKG Skill 子智能体
 
-一个面向公司生物 Agent 的 OptimusKG 知识图谱 Skill 包。该项目将 OptimusKG 生物知识图谱智能体中的图谱检索能力抽象为可复用的 Skill 和 Python JSON 工具，使上层 Agent 可以通过工具调用完成实体召回、schema 校验、Cypher 安全执行、证据整理和检索报告生成。
+OptimusKG是哈佛团队开源的超大型生物知识图谱，包含190,531 个节点、21,813,816 条边、10 类实体、27 类关系、超 1.1 亿属性值。该项目将 OptimusKG 生物知识图谱集成于agent中，把agent图谱检索能力抽象为可复用的 Skill 和 Python JSON 工具，使上层 Agent 可以通过工具调用完成实体召回、schema 校验、Cypher 安全执行、证据整理和检索报告生成。
+
 
 该 Skill 包适合接入多智能体系统，作为专门负责 OptimusKG 检索和证据结构化的图谱子智能体。上层 Agent 负责问题理解、路径规划、Cypher 编写和最终回答；本 Skill 负责保证图谱查询安全、结果可信、证据结构统一。
 
@@ -175,6 +176,6 @@ KG_SCHEMA_PATH=/path/to/kg_schema_for_llm_full.yaml
 
 ## 注意事项
 
-本仓库不包含 OptimusKG 完整数据库文件、私有 API Key 或生产部署凭据。图谱服务需要单独部署为只读 HTTP 服务。
+本仓库不可商用，不包含 OptimusKG 数据库文件和生产部署凭据。图谱服务需要单独部署为只读 HTTP 服务。
 
 KG 结果代表数据库中的关联证据和图谱路径，不等同于医学因果证明或临床建议。
